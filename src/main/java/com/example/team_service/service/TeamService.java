@@ -34,6 +34,11 @@ public class TeamService {
         validateCreateRequest(request);
 
         userClient.validateManager(
+                request.getEditorId(),
+                "Only MANAGER can create team"
+        );
+
+        userClient.validateManager(
                 request.getOwnerId(),
                 "Only MANAGER can be team owner"
         );
@@ -80,6 +85,15 @@ public class TeamService {
             throw new TeamException("User id is required", HttpStatus.BAD_REQUEST);
         }
 
+        if (request.getEditorId() == null) {
+            throw new TeamException("Editor id is required", HttpStatus.BAD_REQUEST);
+        }
+
+        userClient.validateManager(
+                request.getEditorId(),
+                "Only MANAGER can edit team members"
+        );
+
         userClient.getUserById(request.getUserId());
 
         if (teamMemberRepository.existsByTeamIdAndUserId(teamId, request.getUserId())) {
@@ -95,17 +109,27 @@ public class TeamService {
         );
     }
 
-    public void removeMember(Long teamId, Long userId) {
+    public void removeMember(Long teamId, Long userId, Long editorId) {
         Team team = getById(teamId);
 
+        if (editorId == null) {
+            throw new TeamException("Editor id is required", HttpStatus.BAD_REQUEST);
+        }
+
         userClient.validateManager(
-                team.getOwnerId(),
+                editorId,
                 "Only MANAGER can edit team members"
         );
 
-        if (team.getOwnerId().equals(userId)) {
+        if (team.getOwnerId()
+                .equals(userId)) {
             throw new TeamException("Cannot remove team owner", HttpStatus.BAD_REQUEST);
         }
+
+        if (!teamMemberRepository.existsByTeamIdAndUserId(teamId, userId)) {
+            throw new TeamException("User is not a member of this team", HttpStatus.NOT_FOUND);
+        }
+
 
         teamMemberRepository.deleteByTeamIdAndUserId(teamId, userId);
     }
@@ -118,8 +142,10 @@ public class TeamService {
     public TeamReportResponse getReport(Long teamId, String from, String to) {
         Team team = getById(teamId);
 
-        LocalDateTime fromDate = LocalDate.parse(from).atStartOfDay();
-        LocalDateTime toDate = LocalDate.parse(to).atTime(23, 59, 59);
+        LocalDateTime fromDate = LocalDate.parse(from)
+                                          .atStartOfDay();
+        LocalDateTime toDate = LocalDate.parse(to)
+                                        .atTime(23, 59, 59);
 
         List<TaskDto> tasks = taskClient.getTasksByTeamId(teamId);
 
@@ -147,7 +173,8 @@ public class TeamService {
                                                            java.util.stream.Collectors.counting()
                                                    ));
 
-        List<ActiveMemberDto> mostActiveMembers = tasksByUser.entrySet().stream()
+        List<ActiveMemberDto> mostActiveMembers = tasksByUser.entrySet()
+                                                             .stream()
                                                              .sorted((a, b) -> Long.compare(b.getValue(), a.getValue()))
                                                              .limit(5)
                                                              .map(entry -> new ActiveMemberDto(entry.getKey(), entry.getValue()))
@@ -155,7 +182,8 @@ public class TeamService {
 
         Double averageCompletionTimeHours = filteredTasks.stream()
                                                          .filter(task -> task.getCompletedAt() != null && task.getCreatedAt() != null)
-                                                         .mapToLong(task -> java.time.Duration.between(task.getCreatedAt(), task.getCompletedAt()).toHours())
+                                                         .mapToLong(task -> java.time.Duration.between(task.getCreatedAt(), task.getCompletedAt())
+                                                                                              .toHours())
                                                          .average()
                                                          .orElse(0.0);
 
@@ -172,7 +200,8 @@ public class TeamService {
     }
 
     private void validateCreateRequest(CreateTeamRequest request) {
-        if (request.getName() == null || request.getName().isBlank()) {
+        if (request.getName() == null || request.getName()
+                                                .isBlank()) {
             throw new TeamException("Team name is required", HttpStatus.BAD_REQUEST);
         }
 

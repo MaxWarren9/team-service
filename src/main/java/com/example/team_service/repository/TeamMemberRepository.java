@@ -14,42 +14,21 @@ public class TeamMemberRepository {
 
     private final JdbcTemplate jdbcTemplate;
     private final TeamMemberRowMapper mapper = new TeamMemberRowMapper();
-
-    public TeamMember save(TeamMember teamMember) {
-        String sql = """
+    private static final String SAVE = """
                 INSERT INTO team_service.team_members(team_id, user_id, created_at)
                 VALUES (?, ?, ?)
                 RETURNING *
                 """;
-
-        return jdbcTemplate.queryForObject(sql, mapper,
-                teamMember.getTeamId(),
-                teamMember.getUserId(),
-                teamMember.getCreatedAt()
-        );
-    }
-
-    public List<TeamMember> findByTeamId(Long teamId) {
-        String sql = """
+    private static final String FIND_BY_TEAM_ID = """
                 SELECT * FROM team_service.team_members
                 WHERE team_id = ?
                 ORDER BY id
                 """;
-
-        return jdbcTemplate.query(sql, mapper, teamId);
-    }
-
-    public void deleteByTeamIdAndUserId(Long teamId, Long userId) {
-        String sql = """
+    private static final String DELETE_BY_TEAM_USER_ID = """
                 DELETE FROM team_service.team_members
                 WHERE team_id = ? AND user_id = ?
                 """;
-
-        jdbcTemplate.update(sql, teamId, userId);
-    }
-
-    public boolean existsByTeamIdAndUserId(Long teamId, Long userId) {
-        String sql = """
+    private static final String EXISTS_BY_ID = """
                 SELECT EXISTS(
                     SELECT 1
                     FROM team_service.team_members
@@ -57,8 +36,27 @@ public class TeamMemberRepository {
                 )
                 """;
 
+
+    public TeamMember save(TeamMember teamMember) {
+
+        return jdbcTemplate.queryForObject(SAVE, mapper,
+                teamMember.getTeamId(),
+                teamMember.getUserId(),
+                teamMember.getCreatedAt()
+        );
+    }
+
+    public List<TeamMember> findByTeamId(Long teamId) {
+        return jdbcTemplate.query(FIND_BY_TEAM_ID, mapper, teamId);
+    }
+
+    public void deleteByTeamIdAndUserId(Long teamId, Long userId) {
+        jdbcTemplate.update(DELETE_BY_TEAM_USER_ID, teamId, userId);
+    }
+
+    public boolean existsByTeamIdAndUserId(Long teamId, Long userId) {
         return Boolean.TRUE.equals(
-                jdbcTemplate.queryForObject(sql, Boolean.class, teamId, userId)
+                jdbcTemplate.queryForObject(EXISTS_BY_ID, Boolean.class, teamId, userId)
         );
     }
 }

@@ -15,15 +15,22 @@ public class TeamRepository {
 
     private final JdbcTemplate jdbcTemplate;
     private final TeamRowMapper mapper = new TeamRowMapper();
+    private static final String SAVE = """
+            INSERT INTO team_service.teams(name, owner_id, created_at)
+            VALUES (?, ?, ?)
+            RETURNING *
+            """;
+    private static final String FIND_BY_ID = """
+            SELECT * FROM team_service.teams
+            WHERE id = ?
+            """;
+    private static final String FIND_ALL = """
+            SELECT * FROM team_service.teams
+            ORDER BY id
+            """;
 
     public Team save(Team team) {
-        String sql = """
-                INSERT INTO team_service.teams(name, owner_id, created_at)
-                VALUES (?, ?, ?)
-                RETURNING *
-                """;
-
-        return jdbcTemplate.queryForObject(sql, mapper,
+        return jdbcTemplate.queryForObject(SAVE, mapper,
                 team.getName(),
                 team.getOwnerId(),
                 team.getCreatedAt()
@@ -31,22 +38,12 @@ public class TeamRepository {
     }
 
     public Optional<Team> findById(Long id) {
-        String sql = """
-                SELECT * FROM team_service.teams
-                WHERE id = ?
-                """;
-
-        return jdbcTemplate.query(sql, mapper, id)
+        return jdbcTemplate.query(FIND_BY_ID, mapper, id)
                            .stream()
                            .findFirst();
     }
 
     public List<Team> findAll() {
-        String sql = """
-                SELECT * FROM team_service.teams
-                ORDER BY id
-                """;
-
-        return jdbcTemplate.query(sql, mapper);
+        return jdbcTemplate.query(FIND_ALL, mapper);
     }
 }

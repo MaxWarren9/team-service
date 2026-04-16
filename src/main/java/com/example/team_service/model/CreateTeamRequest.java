@@ -6,4 +6,5 @@ import lombok.Data;
 public class CreateTeamRequest {
     private String name;
     private Long ownerId;
+    private Long editorId;
 }

@@ -62,8 +62,8 @@ public class TeamController {
     @DeleteMapping("/{id}/members/{userId}")
     @Operation(summary = "Удалить участника из команды")
     public Map<String, Boolean> removeMember(@PathVariable Long id,
-                                             @PathVariable Long userId) {
-        service.removeMember(id, userId);
+                                             @PathVariable Long userId, @RequestParam Long editorId) {
+        service.removeMember(id, userId, editorId);
         return Map.of("success", true);
     }
 
