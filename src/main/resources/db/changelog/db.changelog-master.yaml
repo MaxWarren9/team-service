@@ -1,0 +1,8 @@
+databaseChangeLog:
+  - changeSet:
+      id: init
+      author: maximvoinov
+      changes:
+        - sqlFile:
+            path: 20260325_init.sql
+            relativeToChangelogFile: true
